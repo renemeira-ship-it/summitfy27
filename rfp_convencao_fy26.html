@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cotação Hotel — Convenção FY26</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #F5F5F5;
+      --card: #FFFFFF;
+      --blue: #0C65C6;
+      --blue-dark: #0A52A0;
+      --blue-light: #E8F0FB;
+      --green: #34C759;
+      --green-bg: #E8F9EE;
+      --green-text: #1A7A3C;
+      --red: #FF3B30;
+      --text: #1D1D1F;
+      --text-sec: #6E6E73;
+      --border: #E5E5EA;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .header-logo {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: -0.3px;
+    }
+    .header-sub {
+      font-size: 12px;
+      color: var(--text-sec);
+      margin-top: 1px;
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      margin-bottom: 20px;
+    }
+
+    /* ── Section Title ── */
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--blue-light);
+    }
+
+    /* ── Landing ── */
+    .hero {
+      text-align: center;
+      padding: 40px 0 12px;
+    }
+    .hero h1 { font-size: 30px; font-weight: 700; color: var(--text); }
+    .hero p { color: var(--text-sec); font-size: 16px; margin-top: 8px; }
+
+    .landing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 28px 0 20px;
+    }
+    .landing-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 40px 28px;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    }
+    .landing-card:hover {
+      border-color: var(--blue);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 28px rgba(12,101,198,0.14);
+    }
+    .landing-card .lc-icon { font-size: 52px; margin-bottom: 16px; }
+    .landing-card h2 { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .landing-card p { font-size: 14px; color: var(--text-sec); line-height: 1.55; }
+
+    /* ── Event Banner ── */
+    .event-banner {
+      background: linear-gradient(135deg, #0C65C6 0%, #1A7FE8 100%);
+      color: white;
+      border-radius: var(--radius);
+      padding: 22px 26px;
+      margin-bottom: 22px;
+    }
+    .event-banner h2 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .event-banner p { font-size: 14px; opacity: 0.85; }
+    .event-stats {
+      display: flex;
+      gap: 28px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .event-stat .val { font-size: 24px; font-weight: 700; }
+    .event-stat .lbl { font-size: 11px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 500; color: var(--text-sec); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      background: #FAFAFA;
+      transition: border-color 0.15s, background 0.15s;
+      -webkit-appearance: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #fff;
+    }
+    input[readonly] { background: #F5F5F5; color: var(--text-sec); cursor: default; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ── Items Table ── */
+    .items-table { width: 100%; border-collapse: collapse; }
+    .items-table th {
+      background: var(--blue-light);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 14px;
+      white-space: nowrap;
+    }
+    .items-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      vertical-align: middle;
+    }
+    .items-table tr:last-child td { border-bottom: none; }
+    .items-table tr:hover td { background: #FAFAFA; }
+    .items-table input[type="number"] { width: 136px; padding: 8px 10px; font-size: 14px; }
+    .items-table input[type="text"] { padding: 8px 10px; font-size: 14px; min-width: 140px; }
+
+    /* ── Compare Table ── */
+    .compare-wrap { overflow-x: auto; }
+    .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+    .compare-table th {
+      background: var(--blue);
+      color: white;
+      padding: 11px 14px;
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .compare-table th:first-child { text-align: left; background: var(--blue-dark); min-width: 200px; }
+    .compare-table th:nth-child(2) { background: #0B5DB5; min-width: 120px; }
+    .compare-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .compare-table td:first-child { text-align: left; font-weight: 500; }
+    .compare-table tr:nth-child(even) td { background: #FAFAFA; }
+    .compare-table tr:nth-child(even) td:first-child { background: #F7F7F7; }
+    .best-price {
+      background: var(--green-bg) !important;
+      color: var(--green-text);
+      font-weight: 700;
+      border-radius: 6px;
+    }
+    .item-ref-small { font-size: 11px; color: var(--text-sec); margin-top: 2px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 22px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-secondary { background: var(--blue-light); color: var(--blue); }
+    .btn-secondary:hover { background: #D0E4F7; }
+    .btn-success { background: var(--green); color: white; }
+    .btn-success:hover { background: #28A745; }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-danger:hover { background: #D93025; }
+    .btn-ghost { background: transparent; color: var(--text-sec); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg); }
+    .btn-sm { padding: 8px 16px; font-size: 13px; border-radius: 8px; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* ── Badge ── */
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-blue { background: var(--blue-light); color: var(--blue); }
+    .badge-green { background: var(--green-bg); color: var(--green-text); }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+    .alert-info { background: var(--blue-light); color: #0A52A0; border: 1px solid #BDD5F0; }
+    .alert-success { background: var(--green-bg); color: var(--green-text); border: 1px solid #9EE0B4; }
+    .alert-warn { background: #FFF8E6; color: #7A5B00; border: 1px solid #F5D87A; }
+
+    /* ── Hotel list ── */
+    .hotel-list { display: flex; flex-direction: column; gap: 10px; }
+    .hotel-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: #FAFAFA;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .hotel-item h4 { font-size: 15px; font-weight: 600; }
+    .hotel-item .hi-meta { font-size: 12px; color: var(--text-sec); margin-top: 3px; }
+
+    /* ── Code block ── */
+    .code-block {
+      background: #1D1D1F;
+      color: #E5E5EA;
+      padding: 16px;
+      border-radius: 10px;
+      font-family: 'SF Mono', 'Menlo', monospace;
+      font-size: 11px;
+      word-break: break-all;
+      max-height: 110px;
+      overflow-y: auto;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    /* ── Divider ── */
+    .divider { text-align: center; color: var(--text-sec); font-size: 13px; margin: 16px 0; }
+    .divider span { background: var(--bg); padding: 0 12px; position: relative; }
+    .divider::before { content: ''; display: block; height: 1px; background: var(--border); position: relative; top: 10px; }
+
+    /* ── Summary grid ── */
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .summary-box { background: #FAFAFA; border-radius: 10px; padding: 14px 16px; border: 1px solid var(--border); }
+    .summary-box .sb-label { font-size: 11px; color: var(--text-sec); text-transform: uppercase; letter-spacing: 0.5px; }
+    .summary-box .sb-value { font-size: 15px; font-weight: 600; margin-top: 4px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 680px) {
+      .landing-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .form-row-2 { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+      .event-stats { gap: 16px; }
+    }
+
+    /* ── Print ── */
+    @media print {
+      .no-print { display: none !important; }
+      .header { position: static; }
+      body { background: white; }
+      .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+      .container { padding: 16px; }
+    }
+
+    .hidden { display: none !important; }
+    .text-sec { color: var(--text-sec); }
+    .text-sm { font-size: 13px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .fw-700 { font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-logo">Convenção FY26</div>
+    <div class="header-sub">Portal de Cotação de Hotel</div>
+  </div>
+  <div id="header-actions"></div>
+</div>
+
+<div class="container" id="app"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// CONFIGURAÇÃO
+// ─────────────────────────────────────────────────────────────────────────────
+const CFG = {
+  adminUser:        'admin',
+  adminPass:        'Apple2027',
+  eventName:        'Convenção FY26',
+  totalPax:         106,
+  salesPax:         68,
+  salesDays:        1,
+  staffingPax:      38,
+  staffingDays:     2,
+};
+
+const ITEMS = [
+  { id: 'diaria_sales',    name: 'Diária Hotel — Sales',    unit: 'por pessoa / noite', ref: '68 pessoas × 1 noite' },
+  { id: 'diaria_staffing', name: 'Diária Hotel — Staffing', unit: 'por pessoa / noite', ref: '38 pessoas × 2 noites' },
+  { id: 'taxa_hotel',      name: 'Taxa Hotel',               unit: 'por reserva',        ref: '—' },
+  { id: 'coffee_break',    name: 'Coffee Break',             unit: 'por pessoa / turno', ref: '106 pessoas' },
+  { id: 'almoco',          name: 'Almoço',                   unit: 'por pessoa',         ref: '106 pessoas' },
+  { id: 'jantar',          name: 'Jantar',                   unit: 'por pessoa',         ref: '106 pessoas' },
+  { id: 'cafe_manha',      name: 'Café da Manhã',            unit: 'por pessoa',         ref: '106 pessoas' },
+  { id: 'agua',            name: 'Água (Auditório)',          unit: 'por unidade',        ref: '—' },
+  { id: 'locacao',         name: 'Locação Auditório',        unit: 'por dia',            ref: '—' },
+  { id: 'internet',        name: 'Internet',                 unit: 'por evento',         ref: '—' },
+  { id: 'gerador',         name: 'Gerador',                  unit: 'por evento',         ref: '—' },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ESTADO
+// ─────────────────────────────────────────────────────────────────────────────
+const ST = {
+  view:         'landing',
+  proposals:    JSON.parse(localStorage.getItem('rfp_proposals') || '[]'),
+  eventDate:    localStorage.getItem('rfp_event_date') || '',
+  lastProposal: null,
+};
+
+function saveProposals() {
+  localStorage.setItem('rfp_proposals', JSON.stringify(ST.proposals));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UTILITÁRIOS
+// ─────────────────────────────────────────────────────────────────────────────
+function fmtBRL(v) {
+  const n = parseFloat(v);
+  if (isNaN(n) || v === null || v === undefined) return '—';
+  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+function fmtDate(str) {
+  if (!str) return '—';
+  return new Date(str + 'T12:00:00').toLocaleDateString('pt-BR');
+}
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+function validPrice(v) {
+  return v !== null && v !== undefined && !isNaN(parseFloat(v)) && parseFloat(v) >= 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NAVEGAÇÃO
+// ─────────────────────────────────────────────────────────────────────────────
+function go(view) {
+  ST.view = view;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RENDER PRINCIPAL
+// ─────────────────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  const hdr = document.getElementById('header-actions');
+
+  hdr.innerHTML = '';
+
+  const views = {
+    'landing':          renderLanding,
+    'supplier':         renderSupplier,
+    'supplier-success': renderSupplierSuccess,
+    'admin-login':      renderAdminLogin,
+    'admin-dashboard':  renderAdminDashboard,
+    'admin-add':        renderAdminAdd,
+  };
+
+  app.innerHTML = (views[ST.view] || renderLanding)();
+
+  if (ST.view === 'admin-dashboard') {
+    hdr.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="badge badge-blue">Admin</span>
+        <button class="btn btn-ghost btn-sm" onclick="go('landing')">Sair</button>
+      </div>`;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEW: LANDING
+// ─────────────────────────────────────────────────────────────────────────────
+function renderLanding() {
+  return `
+    <div class="hero">
+      <h1>Convenção FY26</h1>
+      <p>Selecione seu perfil para continuar</p>
+    </div>
+
+    <div class="landing-grid">
+      <div class="landing-card" onclick="go('supplier')">
+        <div class="lc-icon">🏨</div>
+        <h2>Sou Fornecedor</h2>
+        <p>Preencha os dados do seu hotel e envie sua proposta de preços unitários para o evento.</p>
+      </div>
+      <div class="landing-card" onclick="go('admin-login')">
+        <div class="lc-icon">🔐</div>
+        <h2>Acesso Admin</h2>
+        <p>Compare todas as propostas recebidas, gerencie os hotéis participantes e exporte relatórios.</p>
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      <strong>Como funciona:</strong> Envie este arquivo HTML para os hotéis convidados. Cada hotel preenche o formulário e gera um código de proposta. O administrador importa os códigos no painel admin para comparar os preços lado a lado e exportar em Excel ou PDF.
+    </div>
+  `;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEW: FORMULÁRIO DO FORNECEDOR
+// ─────────────────────────────────────────────────────────────────────────────
+function renderSupplier() {
+  return `
+    <div class="no-print" style="margin-bottom:16px;">
+      <button class="btn btn-ghost btn-sm" onclick="go('landing')">← Voltar</button>
+    </div>
+
+    <div class="event-banner">
+      <h2>Formulário de Cotação — ${CFG.eventName}</h2>
+      <p>Informe os preços unitários para cada item abaixo. Todos os valores em Reais (R$).</p>
+      <div class="event-stats">
+        <div class="event-stat">
+          <div class="val">${CFG.totalPax}</div>
+          <div class="lbl">Participantes</div>
+        </div>
+        <div class="event-stat">
+          <div class="val">${CFG.salesPax}</div>
+          <div class="lbl">Sales · ${CFG.salesDays} dia</div>
+        </div>
+        <div class="event-stat">
+          <div class="val">${CFG.staffingPax}</div>
+          <div class="lbl">Staffing · ${CFG.staffingDays} dias</div>
+        </div>
+        <div class="event-stat">
+          <div class="val">A definir</div>
+          <div class="lbl">Data do evento</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Dados do Fornecedor</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome do Hotel *</label>
+          <input type="text" id="s_hotel" placeholder="Nome completo do hotel">
+        </div>
+        <div class="form-group">
+          <label>Nome do Responsável *</label>
+          <input type="text" id="s_name" placeholder="Nome e sobrenome">
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" id="s_email" placeholder="email@hotel.com.br">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Telefone / WhatsApp *</label>
+          <input type="text" id="s_phone" placeholder="(11) 99999-9999">
+        </div>
+        <div class="form-group">
+          <label>Validade da Proposta *</label>
+          <input type="date" id="s_validity">
+        </div>
+        <div class="form-group">
+          <label>Observações Gerais</label>
+          <input type="text" id="s_obs" placeholder="Condições gerais, incluso/excluso etc. (opcional)">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Itens para Cotação — Preço Unitário</div>
+      <p class="text-sm text-sec" style="margin-bottom:16px;">Informe o valor unitário em R$ para cada item. Itens sem preço serão marcados como "Não cotado". Use o campo Observação para condições especiais.</p>
+      <div style="overflow-x:auto;">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th style="width:32px;">#</th>
+              <th>Item</th>
+              <th>Unidade de Cotação</th>
+              <th>Referência de Qtde</th>
+              <th>Preço Unitário (R$)</th>
+              <th>Observação do Item</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ITEMS.map((item, i) => `
+              <tr>
+                <td style="color:var(--text-sec);font-weight:700;">${i + 1}</td>
+                <td><strong>${item.name}</strong></td>
+                <td><span class="badge badge-blue">${item.unit}</span></td>
+                <td class="text-sec text-sm">${item.ref}</td>
+                <td>
+                  <input type="number" id="price_${item.id}" placeholder="0,00" min="0" step="0.01">
+                </td>
+                <td>
+                  <input type="text" id="obs_${item.id}" placeholder="Opcional">
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="btn-group no-print" style="justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="go('landing')">Cancelar</button>
+      <button class="btn btn-primary" onclick="submitSupplier()">Gerar Proposta &rarr;</button>
+    </div>
+  `;
+}
+
+function submitSupplier() {
+  const hotel    = document.getElementById('s_hotel').value.trim();
+  const name     = document.getElementById('s_name').value.trim();
+  const email    = document.getElementById('s_email').value.trim();
+  const phone    = document.getElementById('s_phone').value.trim();
+  const validity = document.getElementById('s_validity').value;
+  const obs      = document.getElementById('s_obs').value.trim();
+
+  if (!hotel || !name || !email || !phone || !validity) {
+    alert('Por favor, preencha todos os campos obrigatórios (*).');
+    return;
+  }
+
+  const prices = {}, obsItems = {};
+  let hasPrice = false;
+
+  ITEMS.forEach(item => {
+    const raw = document.getElementById('price_' + item.id).value;
+    const val = raw === '' ? null : parseFloat(raw);
+    prices[item.id]   = (val === null || isNaN(val)) ? null : val;
+    obsItems[item.id] = document.getElementById('obs_' + item.id).value.trim();
+    if (prices[item.id] !== null) hasPrice = true;
+  });
+
+  if (!hasPrice) {
+    if (!confirm('Nenhum preço foi informado. Deseja gerar a proposta mesmo assim?')) return;
+  }
+
+  ST.lastProposal = {
+    id:          uid(),
+    hotel, name, email, phone, validity, obs,
+    prices, obsItems,
+    submittedAt: new Date().toISOString(),
+    manual:      false,
+  };
+
+  go('supplier-success');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEW: SUCESSO DO FORNECEDOR
+// ─────────────────────────────────────────────────────────────────────────────
+function renderSupplierSuccess() {
+  const p = ST.lastProposal;
+  if (!p) { go('landing'); return ''; }
+
+  const code = btoa(encodeURIComponent(JSON.stringify(p)));
+
+  return `
+    <div class="alert alert-success no-print">
+      <strong>Proposta gerada com sucesso!</strong> Imprima ou salve como PDF e copie o código abaixo para enviar ao administrador.
+    </div>
+
+    <div class="card" id="print-area">
+      <div class="section-title">Resumo da Proposta</div>
+
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div class="sb-label">Hotel</div>
+          <div class="sb-value">${p.hotel}</div>
+        </div>
+        <div class="summary-box">
+          <div class="sb-label">Responsável</div>
+          <div class="sb-value">${p.name}</div>
+        </div>
+        <div class="summary-box">
+          <div class="sb-label">Contato</div>
+          <div class="sb-value" style="font-size:13px;">${p.email}<br>${p.phone}</div>
+        </div>
+        <div class="summary-box">
+          <div class="sb-label">Validade da Proposta</div>
+          <div class="sb-value">${fmtDate(p.validity)}</div>
+        </div>
+        <div class="summary-box">
+          <div class="sb-label">Data de Geração</div>
+          <div class="sb-value">${new Date(p.submittedAt).toLocaleString('pt-BR')}</div>
+        </div>
+        ${p.obs ? `<div class="summary-box" style="grid-column:span 1;">
+          <div class="sb-label">Obs. Gerais</div>
+          <div class="sb-value" style="font-size:13px;">${p.obs}</div>
+        </div>` : '<div></div>'}
+      </div>
+
+      <table class="items-table" style="margin-top:8px;">
+        <thead>
+          <tr>
+            <th style="width:32px;">#</th>
+            <th>Item</th>
+            <th>Unidade</th>
+            <th>Ref. Qtde</th>
+            <th>Preço Unitário</th>
+            <th>Observação</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${ITEMS.map((item, i) => {
+            const price = p.prices[item.id];
+            const hasP = validPrice(price);
+            return `
+              <tr>
+                <td class="text-sec fw-700">${i + 1}</td>
+                <td><strong>${item.name}</strong></td>
+                <td><span class="badge badge-blue">${item.unit}</span></td>
+                <td class="text-sec text-sm">${item.ref}</td>
+                <td style="font-weight:${hasP ? '700' : 'normal'};color:${hasP ? 'var(--text)' : 'var(--text-sec)'};">
+                  ${hasP ? fmtBRL(price) : 'Não cotado'}
+                </td>
+                <td class="text-sec text-sm">${p.obsItems[item.id] || '—'}</td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card no-print">
+      <div class="section-title">Código da Proposta</div>
+      <p class="text-sm text-sec">Copie o código abaixo e envie ao administrador por email.</p>
+      <div class="code-block" id="proposal-code">${code}</div>
+      <div class="btn-group mt-8">
+        <button class="btn btn-secondary btn-sm" onclick="copyCode()">Copiar Código</button>
+        <button class="btn btn-primary btn-sm" onclick="window.print()">Imprimir / Salvar PDF</button>
+      </div>
+    </div>
+
+    <div class="btn-group no-print">
+      <button class="btn btn-ghost" onclick="go('landing')">← Voltar ao Início</button>
+    </div>
+  `;
+}
+
+function copyCode() {
+  const txt = document.getElementById('proposal-code').textContent;
+  navigator.clipboard.writeText(txt)
+    .then(() => alert('Código copiado para a área de transferência.'))
+    .catch(() => {
+      const el = document.getElementById('proposal-code');
+      const r = document.createRange(); r.selectNode(el);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(r);
+      document.execCommand('copy');
+      alert('Código copiado.');
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEW: LOGIN ADMIN
+// ─────────────────────────────────────────────────────────────────────────────
+function renderAdminLogin() {
+  return `
+    <div style="max-width:420px;margin:56px auto;">
+      <div class="card">
+        <div class="section-title">Acesso Administrativo</div>
+        <div class="form-group">
+          <label>Usuário</label>
+          <input type="text" id="admin-user" placeholder="Usuário"
+            onkeydown="if(event.key==='Enter') adminLogin()">
+        </div>
+        <div class="form-group">
+          <label>Senha</label>
+          <input type="password" id="admin-pass" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter') adminLogin()">
+        </div>
+        <div class="btn-group mt-8">
+          <button class="btn btn-ghost" onclick="go('landing')">Cancelar</button>
+          <button class="btn btn-primary" onclick="adminLogin()">Entrar</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function adminLogin() {
+  const u = document.getElementById('admin-user').value;
+  const v = document.getElementById('admin-pass').value;
+  if (u === CFG.adminUser && v === CFG.adminPass) {
+    go('admin-dashboard');
+  } else {
+    alert('Usuário ou senha incorretos. Tente novamente.');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEW: DASHBOARD ADMIN
+// ─────────────────────────────────────────────────────────────────────────────
+function renderAdminDashboard() {
+  const ps = ST.proposals;
+  const hasPs = ps.length > 0;
+
+  return `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-size:22px;font-weight:700;">Painel Administrativo</h1>
+        <p class="text-sm text-sec" style="margin-top:4px;">${CFG.eventName} · ${ps.length} proposta(s) recebida(s)</p>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-secondary btn-sm" onclick="go('admin-add')">+ Importar / Adicionar</button>
+        ${hasPs ? `
+          <button class="btn btn-success btn-sm" onclick="exportExcel()">&#8659; Excel</button>
+          <button class="btn btn-primary btn-sm" onclick="exportPDF()">&#8659; PDF</button>
+        ` : ''}
+      </div>
+    </div>
+
+    <!-- Evento -->
+    <div class="card">
+      <div class="section-title">Dados do Evento</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Data do Evento</label>
+          <input type="date" id="event-date" value="${ST.eventDate}"
+            onchange="ST.eventDate=this.value;localStorage.setItem('rfp_event_date',this.value);">
+        </div>
+        <div class="form-group">
+          <label>Total de Participantes</label>
+          <input type="text" value="${CFG.totalPax} (${CFG.salesPax} Sales + ${CFG.staffingPax} Staffing)" readonly>
+        </div>
+        <div class="form-group">
+          <label>Duração</label>
+          <input type="text" value="Sales: ${CFG.salesDays} dia · Staffing: ${CFG.staffingDays} dias" readonly>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de propostas -->
+    <div class="card">
+      <div class="section-title">Propostas Recebidas</div>
+      ${!hasPs ? `
+        <div style="text-align:center;padding:36px 0;color:var(--text-sec);">
+          <div style="font-size:40px;margin-bottom:12px;">📭</div>
+          <p>Nenhuma proposta importada ainda.</p>
+          <button class="btn btn-primary" style="margin-top:16px;" onclick="go('admin-add')">
+            Importar Primeira Proposta
+          </button>
+        </div>
+      ` : `
+        <div class="hotel-list">
+          ${ps.map(p => `
+            <div class="hotel-item">
+              <div>
+                <h4>${p.hotel} ${p.manual ? '<span class="badge" style="background:#FFF8E6;color:#7A5B00;font-size:10px;">Manual</span>' : ''}</h4>
+                <div class="hi-meta">${p.name ? p.name + ' · ' : ''}${p.email ? p.email + ' · ' : ''}${p.phone || ''}</div>
+                <div class="hi-meta">Válida até: ${fmtDate(p.validity)} · Importada em: ${new Date(p.submittedAt).toLocaleDateString('pt-BR')}</div>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="removeProposal('${p.id}')">Remover</button>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+
+    ${hasPs ? renderCompareTable(ps) : ''}
+  `;
+}
+
+function renderCompareTable(ps) {
+  // Sort items by max price across proposals (desc)
+  const sortedItems = [...ITEMS].sort((a, b) => {
+    const maxA = Math.max(...ps.map(p => parseFloat(p.prices[a.id]) || 0));
+    const maxB = Math.max(...ps.map(p => parseFloat(p.prices[b.id]) || 0));
+    return maxB - maxA;
+  });
+
+  return `
+    <div class="card">
+      <div class="section-title">Comparativo de Preços — Todos os Hotéis</div>
+      <p class="text-sm text-sec" style="margin-bottom:16px;">
+        Itens ordenados do maior para o menor valor. Destaque em verde = menor preço por item.
+      </p>
+      <div class="compare-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unidade</th>
+              ${ps.map(p => `<th>${p.hotel}</th>`).join('')}
+              <th style="background:#0A4F97;">Menor Preço</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sortedItems.map(item => {
+              const vals = ps.map(p => p.prices[item.id]);
+              const nums = vals.map(v => parseFloat(v)).filter(n => !isNaN(n) && n >= 0);
+              const minP = nums.length > 0 ? Math.min(...nums) : null;
+
+              return `
+                <tr>
+                  <td>
+                    <strong>${item.name}</strong>
+                    <div class="item-ref-small">${item.ref}</div>
+                  </td>
+                  <td><span class="badge badge-blue">${item.unit}</span></td>
+                  ${ps.map(p => {
+                    const v = parseFloat(p.prices[item.id]);
+                    const ok = !isNaN(v) && p.prices[item.id] !== null;
+                    const isBest = ok && v === minP;
+                    return `<td class="${isBest ? 'best-price' : ''}">${ok ? fmtBRL(v) : '—'}</td>`;
+                  }).join('')}
+                  <td style="font-weight:700;color:var(--blue);">${minP !== null ? fmtBRL(minP) : '—'}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function removeProposal(id) {
+  if (!confirm('Deseja remover esta proposta? Esta ação não pode ser desfeita.')) return;
+  ST.proposals = ST.proposals.filter(p => p.id !== id);
+  saveProposals();
+  go('admin-dashboard');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEW: IMPORTAR / ADICIONAR PROPOSTA
+// ─────────────────────────────────────────────────────────────────────────────
+function renderAdminAdd() {
+  return `
+    <div style="margin-bottom:16px;">
+      <button class="btn btn-ghost btn-sm" onclick="go('admin-dashboard')">← Voltar</button>
+    </div>
+
+    <!-- Importar por código -->
+    <div class="card">
+      <div class="section-title">Opção 1 — Importar via Código</div>
+      <p class="text-sm text-sec" style="margin-bottom:12px;">Cole o código gerado pelo formulário do fornecedor (enviado por email).</p>
+      <div class="form-group">
+        <label>Código da Proposta</label>
+        <textarea id="import-code" rows="4"
+          placeholder="Cole aqui o código recebido do fornecedor..."
+          style="font-family:monospace;font-size:12px;"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="importCode()">Importar Proposta</button>
+    </div>
+
+    <div class="divider"><span>— ou —</span></div>
+
+    <!-- Inserção manual -->
+    <div class="card">
+      <div class="section-title">Opção 2 — Adicionar Manualmente</div>
+      <p class="text-sm text-sec" style="margin-bottom:16px;">Use para propostas recebidas por email, telefone ou planilha impressa.</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome do Hotel *</label>
+          <input type="text" id="m_hotel" placeholder="Nome do hotel">
+        </div>
+        <div class="form-group">
+          <label>Nome do Responsável</label>
+          <input type="text" id="m_name" placeholder="Nome">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="m_email" placeholder="email@hotel.com.br">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Telefone</label>
+          <input type="text" id="m_phone" placeholder="(11) 99999-9999">
+        </div>
+        <div class="form-group">
+          <label>Validade da Proposta</label>
+          <input type="date" id="m_validity">
+        </div>
+        <div class="form-group">
+          <label>Observações</label>
+          <input type="text" id="m_obs" placeholder="Opcional">
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;margin-top:8px;">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th style="width:32px;">#</th>
+              <th>Item</th>
+              <th>Unidade</th>
+              <th>Ref. Qtde</th>
+              <th>Preço Unitário (R$)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ITEMS.map((item, i) => `
+              <tr>
+                <td class="text-sec fw-700">${i + 1}</td>
+                <td><strong>${item.name}</strong></td>
+                <td><span class="badge badge-blue">${item.unit}</span></td>
+                <td class="text-sec text-sm">${item.ref}</td>
+                <td><input type="number" id="m_price_${item.id}" placeholder="0,00" min="0" step="0.01"></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="btn-group mt-16" style="justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="go('admin-dashboard')">Cancelar</button>
+        <button class="btn btn-primary" onclick="addManual()">Salvar Proposta</button>
+      </div>
+    </div>
+  `;
+}
+
+function importCode() {
+  const raw = document.getElementById('import-code').value.trim();
+  if (!raw) { alert('Por favor, cole o código da proposta.'); return; }
+  try {
+    const p = JSON.parse(decodeURIComponent(atob(raw)));
+    if (!p.hotel || !p.prices) throw new Error('Dados inválidos');
+    upsertProposal(p);
+    alert(`Proposta de "${p.hotel}" importada com sucesso!`);
+    go('admin-dashboard');
+  } catch (e) {
+    alert('Código inválido ou corrompido. Verifique e tente novamente.');
+  }
+}
+
+function addManual() {
+  const hotel = document.getElementById('m_hotel').value.trim();
+  if (!hotel) { alert('O nome do hotel é obrigatório.'); return; }
+
+  const prices = {};
+  ITEMS.forEach(item => {
+    const raw = document.getElementById('m_price_' + item.id).value;
+    const val = raw === '' ? null : parseFloat(raw);
+    prices[item.id] = (val === null || isNaN(val)) ? null : val;
+  });
+
+  const p = {
+    id:          uid(),
+    hotel,
+    name:        document.getElementById('m_name').value.trim(),
+    email:       document.getElementById('m_email').value.trim(),
+    phone:       document.getElementById('m_phone').value.trim(),
+    validity:    document.getElementById('m_validity').value,
+    obs:         document.getElementById('m_obs').value.trim(),
+    prices,
+    obsItems:    {},
+    submittedAt: new Date().toISOString(),
+    manual:      true,
+  };
+
+  upsertProposal(p);
+  alert(`Proposta de "${hotel}" salva com sucesso!`);
+  go('admin-dashboard');
+}
+
+function upsertProposal(p) {
+  const idx = ST.proposals.findIndex(x => x.hotel.trim().toLowerCase() === p.hotel.trim().toLowerCase());
+  if (idx >= 0) {
+    if (!confirm(`Já existe uma proposta de "${p.hotel}". Deseja substituir?`)) return;
+    ST.proposals[idx] = p;
+  } else {
+    ST.proposals.push(p);
+  }
+  saveProposals();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EXPORTAR EXCEL
+// ─────────────────────────────────────────────────────────────────────────────
+function exportExcel() {
+  const ps = ST.proposals;
+  if (!ps.length) return;
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Aba 1: Comparativo ──
+  const sortedItems = [...ITEMS].sort((a, b) => {
+    const mA = Math.max(...ps.map(p => parseFloat(p.prices[a.id]) || 0));
+    const mB = Math.max(...ps.map(p => parseFloat(p.prices[b.id]) || 0));
+    return mB - mA;
+  });
+
+  const header = ['#', 'Item', 'Unidade', 'Ref. Qtde', ...ps.map(p => p.hotel), 'Menor Preço', 'Hotel Vencedor'];
+  const rows   = [header];
+
+  sortedItems.forEach((item, i) => {
+    const vals   = ps.map(p => { const v = parseFloat(p.prices[item.id]); return isNaN(v) ? null : v; });
+    const nums   = vals.filter(v => v !== null && v >= 0);
+    const minP   = nums.length ? Math.min(...nums) : null;
+    const winner = minP !== null ? ps[vals.indexOf(minP)]?.hotel : '—';
+
+    rows.push([
+      i + 1,
+      item.name,
+      item.unit,
+      item.ref,
+      ...vals.map(v => v !== null ? v : ''),
+      minP !== null ? minP : '',
+      winner,
+    ]);
+  });
+
+  const ws1 = XLSX.utils.aoa_to_sheet(rows);
+  ws1['!cols'] = [
+    {wch:4},{wch:30},{wch:22},{wch:22},
+    ...ps.map(() => ({wch:18})),
+    {wch:16},{wch:24},
+  ];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Comparativo');
+
+  // ── Aba 2: Fornecedores ──
+  const sh = [['Hotel','Responsável','Email','Telefone','Validade','Obs. Gerais','Data Importação']];
+  ps.forEach(p => sh.push([
+    p.hotel, p.name || '—', p.email || '—', p.phone || '—',
+    p.validity ? fmtDate(p.validity) : '—',
+    p.obs || '—',
+    new Date(p.submittedAt).toLocaleDateString('pt-BR'),
+  ]));
+  const ws2 = XLSX.utils.aoa_to_sheet(sh);
+  ws2['!cols'] = [{wch:26},{wch:26},{wch:32},{wch:18},{wch:16},{wch:34},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Fornecedores');
+
+  // ── Aba 3: Por Hotel ──
+  const ph = [['Hotel','Item','Unidade','Preço Unitário','Observação']];
+  ps.forEach(p => {
+    ITEMS.forEach(item => {
+      const v = parseFloat(p.prices[item.id]);
+      ph.push([
+        p.hotel,
+        item.name,
+        item.unit,
+        isNaN(v) ? '' : v,
+        p.obsItems?.[item.id] || '',
+      ]);
+    });
+  });
+  const ws3 = XLSX.utils.aoa_to_sheet(ph);
+  ws3['!cols'] = [{wch:26},{wch:30},{wch:22},{wch:18},{wch:34}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Por Hotel');
+
+  const ds = (ST.eventDate || new Date().toISOString().split('T')[0]).replace(/-/g,'');
+  XLSX.writeFile(wb, `RFP_ConvencaoFY26_${ds}.xlsx`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EXPORTAR PDF
+// ─────────────────────────────────────────────────────────────────────────────
+function exportPDF() {
+  const ps = ST.proposals;
+  if (!ps.length) return;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+  const sortedItems = [...ITEMS].sort((a, b) => {
+    const mA = Math.max(...ps.map(p => parseFloat(p.prices[a.id]) || 0));
+    const mB = Math.max(...ps.map(p => parseFloat(p.prices[b.id]) || 0));
+    return mB - mA;
+  });
+
+  // Cabeçalho
+  doc.setFontSize(16);
+  doc.setTextColor(12, 101, 198);
+  doc.text(`${CFG.eventName} — Comparativo de Propostas`, 14, 18);
+
+  doc.setFontSize(9);
+  doc.setTextColor(110, 110, 115);
+  const dateLabel = ST.eventDate ? `Data do Evento: ${fmtDate(ST.eventDate)}` : 'Data do Evento: A definir';
+  doc.text(`${dateLabel}   ·   ${CFG.totalPax} participantes (${CFG.salesPax} Sales · ${CFG.staffingPax} Staffing)   ·   Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, 26);
+
+  // Tabela
+  const head = [['#', 'Item', 'Unidade', ...ps.map(p => p.hotel), 'Menor Preço']];
+  const body = sortedItems.map((item, i) => {
+    const vals = ps.map(p => { const v = parseFloat(p.prices[item.id]); return isNaN(v) ? null : v; });
+    const nums = vals.filter(v => v !== null && v >= 0);
+    const minP = nums.length ? Math.min(...nums) : null;
+    return [
+      i + 1,
+      item.name,
+      item.unit,
+      ...vals.map(v => v !== null ? fmtBRL(v) : '—'),
+      minP !== null ? fmtBRL(minP) : '—',
+    ];
+  });
+
+  doc.autoTable({
+    head, body,
+    startY: 32,
+    styles:            { fontSize: 8.5, cellPadding: 4, valign: 'middle' },
+    headStyles:        { fillColor: [12,101,198], textColor: 255, fontStyle: 'bold', halign: 'center' },
+    columnStyles:      { 0:{cellWidth:8,halign:'center'}, 1:{cellWidth:46}, 2:{cellWidth:26,halign:'center'} },
+    alternateRowStyles:{ fillColor: [248,248,248] },
+    didParseCell: (d) => {
+      // Destacar menor preço em verde
+      if (d.section === 'body' && d.column.index >= 3 && d.column.index < 3 + ps.length) {
+        const rowItem = sortedItems[d.row.index];
+        if (!rowItem) return;
+        const colHotel = ps[d.column.index - 3];
+        if (!colHotel) return;
+        const vals = ps.map(p => parseFloat(p.prices[rowItem.id])).filter(v => !isNaN(v) && v >= 0);
+        const minP = vals.length ? Math.min(...vals) : null;
+        const cellVal = parseFloat(colHotel.prices[rowItem.id]);
+        if (minP !== null && !isNaN(cellVal) && cellVal === minP) {
+          d.cell.styles.fillColor = [232,249,238];
+          d.cell.styles.textColor = [26,122,60];
+          d.cell.styles.fontStyle = 'bold';
+        }
+      }
+    },
+  });
+
+  // Rodapé com fornecedores
+  const finalY = doc.lastAutoTable.finalY + 10;
+  if (finalY < 175) {
+    doc.setFontSize(10);
+    doc.setTextColor(12, 101, 198);
+    doc.text('Fornecedores Participantes', 14, finalY);
+
+    doc.autoTable({
+      head: [['Hotel','Responsável','Email','Telefone','Validade']],
+      body: ps.map(p => [p.hotel, p.name||'—', p.email||'—', p.phone||'—', fmtDate(p.validity)]),
+      startY: finalY + 4,
+      styles:     { fontSize: 8, cellPadding: 3 },
+      headStyles: { fillColor: [12,101,198], textColor: 255, fontStyle:'bold' },
+    });
+  }
+
+  // Numeração de páginas
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(170);
+    doc.text(`Página ${i} de ${pages}   ·   RFP ${CFG.eventName}`, 14, doc.internal.pageSize.height - 7);
+  }
+
+  const ds = (ST.eventDate || new Date().toISOString().split('T')[0]).replace(/-/g,'');
+  doc.save(`RFP_ConvencaoFY26_${ds}.pdf`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INICIALIZAÇÃO
+// ─────────────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
